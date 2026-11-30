@@ -10,28 +10,24 @@ Ziel ist es dabei bei der ersten Primzahl(2) zu starten und anschließend alle v
 ## Programm in Java
 ```java
 
-boolea[] primzahlenTafel = new boolean[1001]; // Erstellen der Zahlen-Liste (alle Elemente sind False) False Bedeutet ist eine Primzahl.
+boolean[] primzahlenTafel = new boolean[1001]; // Erstellen der Zahlen-Liste (alle Elemente sind False) False Bedeutet ist eine Primzahl.
 
-public boolean[] primzahlenSieb(boolean[1001] arry){
-    for(int i=2; i<=1000; i++)  //(index entspricht zugleich unserere Zahl in der Liste)
+public boolean[] primzahlenSieb(boolean[1001] arr){
+    for(int i=2; i<32; i++)  //(index entspricht zugleich unserere Zahl in der Liste) sqrt(1000) = 32
     {
-        if(arry[i] == False){   // Wenn Primzahl
-            int noPrimzahl = 0; 
-            for(int j=i; noPrimzahl<=1000; j++)  // Markiere die Vielfachen von der Primzahl
+        if(arr[i] == False){   // Wenn Primzahl
+            for(int j=i*i; j<1001; j+=i)  // Markiere die Vielfachen von der Primzahl
             {
-                noPrimzahl = i*j;
-                arry[noPrimzahl] = True;  // Alles was True ist ist keine Primzahl!
+                arr[j] = True;  // Alles was True ist ist keine Primzahl!
             }
         }
     }
-    return arry;
+    return arr;
 }
 ```
 
 ## ASM Datentypen
 
-- **primzahlenTafel**: Für die Lister würde ich 16 Wörter verwenden und mittels einen Offset durch die einzelnen Bits iterrieren.       (64-Bit*16=1024-Bits; Das sind minimal zuviele, dafür erhoffe ich mir aber eine einfache Umsetzung).
+- **primzahlenTafel**: dieses ist eine Richtige Variable. Die Adresse von dieser Variable ist dauerhaft in r6 geschriben. In r1 ist wiederrum der tatsächliche Inhalt mit einem Offset zu finden.
 
-- **i,j**: Für beides reicht ein Halbwort
-
-- **noPrimzahl**: Max Zahl die diese Var erreichen darf ist 1000. Ein Halbword recht aus.
+- **i,j**: die zwei Zählervariablen sind in r0 und r2 gespeichert

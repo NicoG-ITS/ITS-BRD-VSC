@@ -1,56 +1,52 @@
-;******************** (C) COPYRIGHT HAW-Hamburg ********************************
-;* File Name          : main.s
-;* Author             : Silke Behn	
-;* Version            : V1.0
-;* Date               : 01.06.2021
-;* Description        : This is a simple main.
-;					  :
-;					  : Replace this main with yours.
-;
-;*******************************************************************************
-    EXTERN initITSboard
-    EXTERN lcdPrintS            ;Display ausgabe
-    EXTERN GUI_init
-;	EXTERN TP_Init
-
-;********************************************
-; Data section, aligned on 4-byte boundery
-;********************************************
-	
+;***********************************************
+;* Variablen Initialisierung des Programms *
+;************************************************
 	AREA MyData, DATA, align = 2
-	
-	    GLOBAL text
-DEFAULT_BRIGHTNESS DCW  800
-	
-text	DCB	"Hallo liebes TI-Labor (asm-project)",0
 
-;********************************************
-; Code section, aligned on 8-byte boundery
-;********************************************
+;primzahlenTafel FILL 1001,0,1	; Erstelle Sieb mit nur Nullen
+primzahlenTafel SPACE 1001      ; erstelle Sieb mit nur Nullen
 
-	AREA |.text|, CODE, READONLY, ALIGN = 3
+;***********************************************
+;* Beginn des Programms *
+;************************************************
+    AREA |.text|, CODE, READONLY, ALIGN = 3
 
-;--------------------------------------------
-; main subroutine
-;--------------------------------------------
-	EXPORT main [CODE]
-	
-main	PROC
-        BL initITSboard
-		ldr r1, =DEFAULT_BRIGHTNESS
-		ldrh r0, [r1]
-		bl GUI_init
-		mov r0, #0x00
-;		bl TP_Init
-		
-		LDR	r0,=text
-        BL  lcdPrintS
+                EXPORT main
+                EXTERN initITSboard
+main            PROC
+                bl    initITSboard                 ; HW Initialisieren
 
-forever	b	forever		; nowhere to retun if main ends		
-		ENDP
-	
-		ALIGN
-       
-		END
+        ldr r6,=primzahlenTafel
+
+for_1   mov r0,#2        ; r0 entspricht i=2
+until_1 cmp r0,#32
+        blo doFor_1     ; Sptingt in Schleife wenn r0 < 32
+        b   endFor_1
+
+doFor_1
+if_1   ldrb r1,[r6,r0]    ;lade nächstes Feld von Tafel
+        tst r1,#1         ; testet ob r1 und 1 = 1 ist
+        beq then_1        ; Springt nur wenn r1 "0/False" ist
+        b   endIf_1
+then_1
+for_2  mul r2, r0,r0   ; r2 entspricht int j = i*i
+until_2 cmp r2,#0x3E9    ; in hex (1001 in dezimal)
+        blo doFor_2     ; Springt in schleife wenn r2 < 1001 ist
+        b endFor_2
+doFor_2 mov r3,#1       ; in str-Befehl kann keine konstante an erster stelle stehen deswegen wird sie erst in register geladen.
+        strb r3,[r6,r2]
+
+step_2  add r2,r2,r0    ; Erhöhe Index
+        b until_2
+endFor_2 
+
+endIf_1 
+
+step_1  add r0,r0,#1    ; Erhöhe Index
+        b until_1
+endFor_1 
 
 
+forever         b   forever                         ; Erstellt eine Endlosschleife, die das Programm am Ende hält.
+                ENDP
+                END
