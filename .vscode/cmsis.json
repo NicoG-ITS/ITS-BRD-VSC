@@ -13,6 +13,6 @@
             "activeTargetType": "ITSboard_Assembly"
         }
     },
-    "activeSolution": "../Programs/PrimzahlSiebASM/PrimzahlSiebASM.csolution.yml",
+    "activeSolution": "../Programs/StoppuhrASM/StoppuhrASM.csolution.yml",
     "activeTarget": "ITSboard_Assembly"
 }

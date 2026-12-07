@@ -1,80 +1,102 @@
-;***********************************************
-;* Variablen Initialisierung des Programms *
-;************************************************
+;******************** (C) COPYRIGHT HAW-Hamburg ********************************
+;* File Name          : main.s
+;* Author             : Franz Korf	
+;* Version            : V1.0
+;* Date               : 11.05.2022
+;* Description        : Rahmen zur Loesung von GTP Woche 7-9 (Stoppuhr).
+;
+;*******************************************************************************
+
+; Define address of selected GPIO and Timer registers
+PERIPH_BASE     	equ	0x40000000                 ;Peripheral base address
+AHB1PERIPH_BASE 	equ	(PERIPH_BASE + 0x00020000)
+APB1PERIPH_BASE     equ PERIPH_BASE
+
+GPIOD_BASE			equ	(AHB1PERIPH_BASE + 0x0C00)
+GPIOF_BASE			equ	(AHB1PERIPH_BASE + 0x1400)
+TIM2_BASE           equ (APB1PERIPH_BASE + 0x0000)
+	
+GPIO_F_PIN        	equ	(GPIOF_BASE + 0x10)
+
+GPIO_D_PIN			equ	(GPIOD_BASE + 0x10)
+GPIO_D_SET			equ (GPIOD_BASE + 0x18)
+GPIO_D_CLR			equ	(GPIOD_BASE + 0x1A)
+	
+TIMER				equ (TIM2_BASE + 0x24)   ; CNT : current time stamp (32 bit),  resolution
+TIM2_PSC			equ (TIM2_BASE + 0x28)   ; Prescaler  resolution
+TIM2_ERG			equ (TIM2_BASE + 0x14)   ; 16 Bit register, Bit 0 : 1 Restart Timer
+
+
+    EXTERN initITSboard
+    EXTERN GUI_init
+	EXTERN TP_Init
+	EXTERN initTimer
+	EXTERN lcdSetFont
+	EXTERN lcdGotoXY      		; TFT goto x y function
+	EXTERN lcdPrintS			; TFT output function	
+    EXTERN lcdPrintC            ; TFT output one character		
+	EXTERN Delay				; Delay (ms) function
+
+
+;********************************************
+; Data section, aligned on 4-byte boundery
+;********************************************
 	AREA MyData, DATA, align = 2
 
-;primzahlenTafel FILL 1001,0,1	; Erstelle Sieb mit nur Nullen
+DEFAULT_BRIGHTNESS	DCW     800
+MY_TEXT				DCB		"Hold down different buttons from S0 to S7 and watch D8 to D15.", 0
 
-primzahlenTafel SPACE 1001      ; erstelle Sieb mit nur Nullen
-                ALIGN 2
-primzahlen SPACE 800           ; erstelle Array für Primzahlen
+;********************************************
+; Code section, aligned on 8-byte boundery
+;********************************************
+	AREA |.text|, CODE, READONLY, ALIGN = 3
 
-;***********************************************
-;* Beginn des Programms *
-;************************************************
-    AREA |.text|, CODE, READONLY, ALIGN = 3
 
-                EXPORT main
-                EXTERN initITSboard
-main            PROC
-                bl    initITSboard                 ; HW Initialisieren
+;--------------------------------------------
+; main subroutine
+;--------------------------------------------
+	EXPORT main [CODE]
+	
+main	PROC
 
-        ldr r6,=primzahlenTafel
+		; Initialisierung der HW
+		BL		initITSboard
+		ldr   	r1, =DEFAULT_BRIGHTNESS
+		ldrh 	r0, [r1]
+		bl   	GUI_init
+		bl  	initTimer
+		ldr 	R1,=TIM2_PSC   			; Set pre scaler such that 1 timer tick represents 10 us
+		mov 	R0,#(90*10-1) 
+		strh	R0,[R1]
+		ldr 	R1,=TIM2_ERG   			; Restart timer	
+		mov		R0,#0x01
+		strh	R0,[R1]					; Set UG Bit
+		MOV 	R0, #24
+		bl  	lcdSetFont
 
-;************ Primzahlen berechnen mit Sieb des Eratosthenes ************
+		; Ihre Initialisierung
 
-for_1   mov r0,#2        ; r0 entspricht i=2
-until_1 cmp r0,#32
-        blo doFor_1     ; Sptingt in Schleife wenn r0 < 32
-        b   endFor_1
+		; Simple test code
+		LDR 	R0,=MY_TEXT
+		BL  	lcdPrintS
+superloop
+		; read buttons
+		LDR		R0,=GPIO_F_PIN
+		ldrh	R0,[R0]
+		and		R0,#0xFF   ; set bit 31 to 8 of R0 to 0 ; bit 7 to 0 do not change
+		; bit i for R0 is 1 <=> button S<i> not pressed (for 0 <= i <= 7)
+		; bit i for R0 is 0 <=> button S<i>     pressed (for 0 <= i <= 7)
+		
+		; switch LEDs off (button s<i> not pressed : LED D<î+8> switched off (for 0 <= i <= 7)
+		LDR		R1,=GPIO_D_CLR
+		str		R0,[R1]
+		
+		; switch LEDs on (button s<i>      pressed : LED D<î+8> switched on  (for 0 <= i <= 7)
+		eor		R1,R1,#0xFF       ; toogle bit 0 to 7 of R1
+		LDR		R1,=GPIO_D_SET
+		str		R0,[R1]	
+		BAL		superloop				; End of superloop
+		ENDP
 
-doFor_1
-if_1   ldrb r1,[r6,r0]    ;lade nächstes Feld von Tafel
-        tst r1,#1         ; testet ob r1 und 1 = 1 ist
-        beq then_1        ; Springt nur wenn r1 "0/False" ist
-        b   endIf_1
-then_1
-for_2  mul r2, r0,r0   ; r2 entspricht int j = i*i
-until_2 cmp r2,#0x3E8    ; in hex (1000 in dezimal)
-        bls doFor_2     ; Springt in schleife wenn r2 <= 1000 ist
-        b endFor_2
-doFor_2 mov r3,#1       ; in str-Befehl kann keine konstante an erster stelle stehen deswegen wird sie erst in register geladen.
-        strb r3,[r6,r2]
-
-step_2  add r2,r2,r0    ; Erhöhe Index
-        b until_2
-endFor_2 
-
-endIf_1 
-
-step_1  add r0,r0,#1    ; Erhöhe Index
-        b until_1
-endFor_1 
-
-;************ Primzahlen auslesen und abspeichern ************
-
-        ldr r5,=primzahlen
-
-for_3   mov r1,#2        ; r1 entspricht i=2
-until_3 cmp r1,#0x3E8
-        bls doFor_3     ; Springt in Schleife wenn r1 < 1000
-        b   endFor_3
-
-doFor_3
-if_3    ldrb r2,[r6,r1]    ;lade nächstes Feld von Tafel
-        tst r2,#1         ; testet ob r2 und 1 = 1 ist
-        beq then_3        ; Springt nur wenn r2 "0/False" ist (und es somit eine Primzahl ist)
-        b   endIf_3
-
-then_3
-        str r1,[r5]     ; speichere Primzahl in Array
-        add r5,r5,#4     ; erhöhe Zeiger auf nächstes Array-Feld
-
-endIf_3
-step_3  add r1,r1,#1    ; Erhöhe Index
-        b until_3
-endFor_3 
-
-forever         b   forever                         ; Erstellt eine Endlosschleife, die das Programm am Ende hält.
-                ENDP
-                END
+		ALIGN
+		END
