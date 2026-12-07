@@ -1,0 +1,18 @@
+{
+    "targetSet": {
+        "Programs/PrimzahlSiebASM/PrimzahlSiebASM": {
+            "activeTargetType": "ITSboard_Assembly"
+        },
+        "Programs/TestASM/TestASM": {
+            "activeTargetType": "ITSboard_Assembly"
+        },
+        "Programs/TestSilkeASM/TestSilkeASM": {
+            "activeTargetType": "ITSboard_Assembly"
+        },
+        "Programs/StoppuhrASM/StoppuhrASM": {
+            "activeTargetType": "ITSboard_Assembly"
+        }
+    },
+    "activeSolution": "../Programs/PrimzahlSiebASM/PrimzahlSiebASM.csolution.yml",
+    "activeTarget": "ITSboard_Assembly"
+}

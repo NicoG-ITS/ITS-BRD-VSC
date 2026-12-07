@@ -34,11 +34,11 @@ Die Primzahlen werden In einen extra Array gespeichert, welches man anschließen
 
 ```java
 
-int[20] primzahlen = {};
+int[] primzahlen = {};
 
-public void auslese(boolean[1001] primzahlenTafel, int[20] primzahlen){
+public void auslese(boolean[1001] primzahlenTafel, int[] primzahlen){
     int count = 0;  // Index vom Array Primzahlen
-    for(int i=0; i<32; i++)
+    for(int i=0; i<1000; i++)
     {
         if(primzahlenTafel[i] == False) // Wen Primzahl
             primzahlen[count] = i;
@@ -55,4 +55,4 @@ public void auslese(boolean[1001] primzahlenTafel, int[20] primzahlen){
 - **i,j**: die zwei Zählervariablen sind in r0 und r2 gespeichert
 
 - **primzahlen**: dies ist ein Array wo die entsprechenden Primzahlen gespeichert werden. Die Adresse ligt dauerhaft in r5.
--**count**: Die count Variable entspricht ebenfalls r5. Dort ligt der Pointer zum Primzahlen-Array. Die Adresse wird immer stück für tück erhöt.
+- **count**: Die count Variable entspricht ebenfalls r5. Dort ligt der Pointer zum Primzahlen-Array. Die Adresse wird immer stück für tück erhöt.

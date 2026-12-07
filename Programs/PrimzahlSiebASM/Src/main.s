@@ -6,7 +6,8 @@
 ;primzahlenTafel FILL 1001,0,1	; Erstelle Sieb mit nur Nullen
 
 primzahlenTafel SPACE 1001      ; erstelle Sieb mit nur Nullen
-primzahlen SPACE 20,0           ; erstelle Array für Primzahlen
+                ALIGN 2
+primzahlen SPACE 800           ; erstelle Array für Primzahlen
 
 ;***********************************************
 ;* Beginn des Programms *
@@ -34,8 +35,8 @@ if_1   ldrb r1,[r6,r0]    ;lade nächstes Feld von Tafel
         b   endIf_1
 then_1
 for_2  mul r2, r0,r0   ; r2 entspricht int j = i*i
-until_2 cmp r2,#0x3E8    ; in hex (1001 in dezimal)
-        blo doFor_2     ; Springt in schleife wenn r2 < 1001 ist
+until_2 cmp r2,#0x3E8    ; in hex (1000 in dezimal)
+        bls doFor_2     ; Springt in schleife wenn r2 <= 1000 ist
         b endFor_2
 doFor_2 mov r3,#1       ; in str-Befehl kann keine konstante an erster stelle stehen deswegen wird sie erst in register geladen.
         strb r3,[r6,r2]
@@ -55,8 +56,8 @@ endFor_1
         ldr r5,=primzahlen
 
 for_3   mov r1,#2        ; r1 entspricht i=2
-until_3 cmp r1,#32
-        blo doFor_3     ; Springt in Schleife wenn r1 < 32
+until_3 cmp r1,#0x3E8
+        bls doFor_3     ; Springt in Schleife wenn r1 < 1000
         b   endFor_3
 
 doFor_3
@@ -66,8 +67,8 @@ if_3    ldrb r2,[r6,r1]    ;lade nächstes Feld von Tafel
         b   endIf_3
 
 then_3
-        strb r1,[r5]     ; speichere Primzahl in Array
-        add r5,r5,#1     ; erhöhe Zeiger auf nächstes Array-Feld
+        str r1,[r5]     ; speichere Primzahl in Array
+        add r5,r5,#4     ; erhöhe Zeiger auf nächstes Array-Feld
 
 endIf_3
 step_3  add r1,r1,#1    ; Erhöhe Index
