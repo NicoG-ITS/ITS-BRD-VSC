@@ -11,6 +11,9 @@
         },
         "Programs/StoppuhrASM/StoppuhrASM": {
             "activeTargetType": "ITSboard_Assembly"
+        },
+        "Programs/A1ASM/A1ASM": {
+            "activeTargetType": "ITSboard_Assembly"
         }
     },
     "activeSolution": "../Programs/StoppuhrASM/StoppuhrASM.csolution.yml",

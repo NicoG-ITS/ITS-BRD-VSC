@@ -37,6 +37,7 @@ TIM2_ERG			equ (TIM2_BASE + 0x14)   ; 16 Bit register, Bit 0 : 1 Restart Timer
     EXTERN lcdPrintC            ; TFT output one character		
 	EXTERN Delay				; Delay (ms) function
 
+	; Unsere Funktionen
 
 ;********************************************
 ; Data section, aligned on 4-byte boundery
@@ -45,6 +46,10 @@ TIM2_ERG			equ (TIM2_BASE + 0x14)   ; 16 Bit register, Bit 0 : 1 Restart Timer
 
 DEFAULT_BRIGHTNESS	DCW     800
 MY_TEXT				DCB		"Hold down different buttons from S0 to S7 and watch D8 to D15.", 0
+
+; Erstellung eines Stackbereiches
+stack		SPACE	0x400
+stackEnd
 
 ;********************************************
 ; Code section, aligned on 8-byte boundery
@@ -79,24 +84,86 @@ main	PROC
 		; Simple test code
 		LDR 	R0,=MY_TEXT
 		BL  	lcdPrintS
-superloop
-		; read buttons
-		LDR		R0,=GPIO_F_PIN
-		ldrh	R0,[R0]
-		and		R0,#0xFF   ; set bit 31 to 8 of R0 to 0 ; bit 7 to 0 do not change
-		; bit i for R0 is 1 <=> button S<i> not pressed (for 0 <= i <= 7)
-		; bit i for R0 is 0 <=> button S<i>     pressed (for 0 <= i <= 7)
+loop
+	; Das ist nur zum testen kann gelöscht werden
+		mov		r0, #1				; S6 (Kommentar: 0 = S5, 1 = S6, 2 = S7)
+		bl		readButton			; Rückgabe in r1: 0 = gedrückt, 1 = nicht gedrückt
+
+		cmp		r1, #0				; r1 == 0 -> Z = 1 (eq)
+		moveq	r1, #1				; Button gedrückt -> LED an
+		movne	r1, #0				; Button nicht gedrückt -> LED aus
+		mov		r0, #4				; LED 5 (Bit 4)
+		bl		setLED
+		b		loop
+		ALIGN
+
 		
-		; switch LEDs off (button s<i> not pressed : LED D<î+8> switched off (for 0 <= i <= 7)
-		LDR		R1,=GPIO_D_CLR
-		str		R0,[R1]
 		
-		; switch LEDs on (button s<i>      pressed : LED D<î+8> switched on  (for 0 <= i <= 7)
-		eor		R1,R1,#0xFF       ; toogle bit 0 to 7 of R1
-		LDR		R1,=GPIO_D_SET
-		str		R0,[R1]	
-		BAL		superloop				; End of superloop
+
+; Schaltet LEDs an oder aus
+; Eingabe Parameter: r0 = LED (0-7), r1 = 1 LED an, r1 = 0 LED aus
+setLED		 PROC
+	push {r2,r3,r4,lr}
+	ldr		r2,=GPIO_D_PIN
+	ldrh	r2,[R2]
+
+	mov r3, #1
+	mov r4, r3, lsl r0	; für LED Maske erstellen
+
+	cmp		r1,#0	; Soll LED an oder aus sein
+	beq		then_clear_led
+	bne		then_set_led
+
+then_clear_led
+		ldr r3,=GPIO_D_CLR
+		str r4, [r3]
+		b end_Led
+then_set_led
+		ldr r3,=GPIO_D_SET
+		str r4, [r3]
+end_Led	
+
+	pop {r2,r3,r4,pc}
+	ENDP
+
+
+; Liest die Taster S5-S7
+; Eingabe Parameter: R0 = zu lesenende Taster (0 = S5, 1 = S6, 2 = S7)
+; Return Parameter:  R1 = Tasterzustand (0 = Button pressed, 1 = Button not pressed)
+readButton PROC
+		push	{r2, r3, lr}
+		ldr		r3, =GPIO_F_PIN
+		ldrh	r3, [r3]
+
+		mov		r1, #1				; default: (Return) Button not pressed
+
+; Welcher Button soll gelesen werden
+if_button
+		cmp		r0, #0
+		beq		then_read_button_5	; Wenn r0 = 0, dann S5 lesen
+		cmp		r0, #1
+		beq		then_read_button_6	; Wenn r0 = 1, dann S6 lesen
+		b		then_read_button_7	; Sonst S7 lesen
+
+then_read_button_5
+		ands	r2, r3, #0x20		; S5 ist Bit 5
+		beq		button_pressed
+		b		endif_button_pressed
+
+then_read_button_6
+		ands	r2, r3, #0x40		; S6 ist Bit 6
+		beq		button_pressed
+		b		endif_button_pressed
+
+then_read_button_7
+		ands	r2, r3, #0x80		; S7 ist Bit 7
+		beq		button_pressed
+
+button_pressed
+		mov		r1, #0				; (Return) Button pressed
+
+endif_button_pressed
+		pop		{r2, r3, pc}
 		ENDP
 
-		ALIGN
-		END
+	END
