@@ -45,7 +45,12 @@ TIM2_ERG			equ (TIM2_BASE + 0x14)   ; 16 Bit register, Bit 0 : 1 Restart Timer
 	AREA MyData, DATA, align = 2
 
 DEFAULT_BRIGHTNESS	DCW     800
-MY_TEXT				DCB		"Hold down different buttons from S0 to S7 and watch D8 to D15.", 0
+MY_TEXT				DCB		"00:00:00", 0
+MODE1_TEXT				DCB		"HOLD", 0
+seconds				DCD		5, 0
+minutes				DCD		0
+hours				DCD		0
+running				DCD		0				; Um den Zustand nachher zu ermitteln
 
 ; Erstellung eines Stackbereiches
 stack		SPACE	0x400
@@ -82,8 +87,20 @@ main	PROC
 		; Ihre Initialisierung
 
 		; Simple test code
+		mov		R0,#10
+		mov 	R1,#6
+		bl		lcdGotoXY
+
 		LDR 	R0,=MY_TEXT
 		BL  	lcdPrintS
+
+		mov		R0,#12
+		mov 	R1,#1
+		bl		lcdGotoXY
+		LDR		R0,=MODE1_TEXT
+		BL		lcdPrintS			;PrintS für Strings und PrintC für Char
+
+		
 loop
 	; Das ist nur zum testen kann gelöscht werden
 		mov		r0, #1				; S6 (Kommentar: 0 = S5, 1 = S6, 2 = S7)
@@ -165,5 +182,4 @@ button_pressed
 endif_button_pressed
 		pop		{r2, r3, pc}
 		ENDP
-
-	END
+		END
