@@ -10,9 +10,44 @@ Die Stopuhr besitzt drei Funktionalitäten.
 # Unterfunktionen
 *(In folgenden sind die Hilfsfunktionen aufgelistet und beschreiben)*
 
+**modusAnzeige**
+- Input=    r0: der String/Mudus der angezeigt werden soll.
+Diese Funkiton zeigt den übergebenen Mudus Oben Mittig im Display an.
+(Das Display speichert die Anzeige, diese Funktion gehört nicht in die Superloop)
+```ASM
+MODE2_TEXT	DCB		"RUNNING", 0
+            ldr  r0,=MODE2_TEXT
+		    bl	modusAnzeige
+```
+
+**zerlegeZahl**
+- Input=    r0: Zahl/Konstante (0-99)
+- Return    r1: Einer r0: Zehner
+Diese Funkiton zerlegt die eingegebene Zahl in ihre Stellen.
+z.B Input: 23 -> Return r0=2 r1=3
+```java
+public static int[] zerlege(int zahl) {
+    int r0, r1;
+
+    if (zahl < 10) {
+        r1 = zahl;   // Einerstelle = die Zahl selbst
+        r0 = 0;      // Zehnerstelle = 0
+    } else {
+        r1 = zahl - 10;    // Einerstelle
+        r0 = zahl / 10;    // Zehnerstelle (Ganzzahl-Division)
+    }
+
+    return new int[]{r0, r1}; // [Zehnerstelle, Einerstelle]
+}   
+```
+
 **readButtons**
 - Input=    r0: zu lesenende Taster (Bit 0 = S5, Bit 1 = S6, Bit 2 = S7)
 - Return=    r0: Tasterzustand (0 = Button Presst, 1 = Button not pressed)
+
+Diese Methode kann nur 3 Buttons lesen.
+Als Parameter muss übergeben werden welcher Button gelesen werden soll (Übergebe eine Bitmask keine Konstante).
+Die Methode liest den aktuellen Button aus und gibt 0 zurück solte gedrückt sein oder 1 wen es nicht gedrückt ist. 
 
 ```java
 
@@ -25,6 +60,8 @@ public int readButtons(int b)
         press = 0;  // Wenn button gedrückt
     else    // Button S7
         press = 0;  // Wenn button gedrückt
+    
+    return press;
 }
 
 ```

@@ -45,8 +45,11 @@ TIM2_ERG			equ (TIM2_BASE + 0x14)   ; 16 Bit register, Bit 0 : 1 Restart Timer
 	AREA MyData, DATA, align = 2
 
 DEFAULT_BRIGHTNESS	DCW     800
-MY_TEXT				DCB		"00:00:00", 0
-MODE1_TEXT				DCB		"HOLD", 0
+uhr					DCB		"00:00:00", 0
+MODE1_TEXT			DCB		"INIT", 0
+MODE2_TEXT			DCB		"RUNNING", 0
+MODE3_TEXT			DCB		"HOLD", 0
+
 seconds				DCD		5, 0
 minutes				DCD		0
 hours				DCD		0
@@ -87,55 +90,156 @@ main	PROC
 		; Ihre Initialisierung
 
 		; Simple test code
-		mov		R0,#10
-		mov 	R1,#6
-		bl		lcdGotoXY
+		;mov		R0,#10
+		;mov 	R1,#6
+		;bl		lcdGotoXY
 
-		LDR 	R0,=MY_TEXT
-		BL  	lcdPrintS
+		;LDR 	R0,=MY_TEXT
+		;BL  	lcdPrintS
 
-		mov		R0,#12
-		mov 	R1,#1
-		bl		lcdGotoXY
-		LDR		R0,=MODE1_TEXT
-		BL		lcdPrintS			;PrintS für Strings und PrintC für Char
+		;mov		R0,#12
+		;mov 	R1,#1
+		;bl		lcdGotoXY
+		;LDR		R0,=MODE1_TEXT
+		;BL		lcdPrintS			;PrintS für Strings und PrintC für Char
+		
 
 		
 loop
 	; Das ist nur zum testen kann gelöscht werden
-		mov		r0, #1				; S6 (Kommentar: 0 = S5, 1 = S6, 2 = S7)
-		bl		readButton			; Rückgabe in r1: 0 = gedrückt, 1 = nicht gedrückt
+	;	mov		r0, #1				; S6 (Kommentar: 0 = S5, 1 = S6, 2 = S7)
+	;	bl		readButton			; Rückgabe in r1: 0 = gedrückt, 1 = nicht gedrückt
 
-		cmp		r1, #0				; r1 == 0 -> Z = 1 (eq)
-		moveq	r1, #1				; Button gedrückt -> LED an
-		movne	r1, #0				; Button nicht gedrückt -> LED aus
-		mov		r0, #4				; LED 5 (Bit 4)
-		bl		setLED
-		b		loop
+	;	cmp		r1, #0				; r1 == 0 -> Z = 1 (eq)
+	;	moveq	r1, #1				; Button gedrückt -> LED an
+	;	movne	r1, #0				; Button nicht gedrückt -> LED aus
+	;	mov		r0, #4				; LED 5 (Bit 4)
+	;	bl		setLED
+
+
+	mov	r0, #10				; Minuten
+	mov	r1, #12				; Sekunden
+	mov	r2, #34				; Millisekunden
+	bl	zeitAnzeige
+
+	b	loop
 		ALIGN
 
+; Mudus-Anzeige für die Stoppuhr
+; Funktion zeigt den aktuellen Modus auf dem Display an
+; Parameter: R0 = anzuzeigender String (zb =MODE1_TEXT)
+modusAnzeige PROC
+		push {r4,lr}
+		mov r4, r0			; Modus-Name (temporär speichern)
+
+		; Setze den Curser Oben in die Mitte
+		mov		r0,#10		;X-Position
+		mov 	r1,#1		;Y-Position
+		bl		lcdGotoXY	;Setze Curser
+
+		; Schreibe Text auf das Display
+		mov		r0, r4
+		BL		lcdPrintS
+
+		pop {r4,pc}
+	ENDP
+
 		
-		
+; Zeitanzeige für die Stoppuhr
+; Funktion zeigt die aktuelle Zeit auf dem Display an
+; Parameter: R0 = Minuten, R1 = Sekunden, R2 = Millisekunden
+zeitAnzeige PROC
+		push {r4-r8,lr}
+		mov		r4, r0			; Minuten (temporär speichern)
+		mov		r5, r1			; Sekunden (temporär speichern)
+		mov		r6, r2			; Millisekunden (temporär speichern)
+
+		; Erstelle die Anzeige der Zeit (Format 00:00:00)
+		; Speichere die Ziffern für Min,Sec oder Mill
+		; Zerteilt die Zahl (z.B. Sec) und speichert die einzelnd in den String (z.B. 12:00:00)
+		ldr		r7,=uhr
+		mov		r8, #'0'
+
+		mov		r0, r4				; Minuten
+		bl		zerlegeZahl
+		add	 	r0,r0,r8			; ASCII Wert der Zehnerstelle
+		add	 	r1,r1,r8			; ASCII Wert der Einerstelle (z.B. 2 + '0' = '2')
+		strb	r0,[r7],#1			; Die Zehnerstelle
+		strb	r1,[r7],#2			; Die Einerstelle, Stringe 2 Adressen damit bein machsten durchlauf nicht der Doppelpunkt kommt (Format 00:00:00)
+
+		mov		r0, r5				; Sekunden
+		bl		zerlegeZahl
+		add	 	r0,r0,r8			; ASCII Wert der Zehnerstelle
+		add	 	r1,r1,r8			; ASCII Wert der Einerstelle
+		strb	r0,[r7],#1			; Die Zehnerstelle
+		strb	r1,[r7],#2			; Die Einerstelle, Stringe 2 Adressen damit bein machsten durchlauf nicht der Doppelpunkt kommt (Format 00:00:00)
+
+		mov		r0, r6				; Millisekunden
+		bl		zerlegeZahl
+		add	 	r0,r0,r8			; ASCII Wert der Zehnerstelle
+		add	 	r1,r1,r8			; ASCII Wert der Einerstelle
+		strb	r0,[r7],#1			; Die Zehnerstelle
+		strb	r1,[r7]			; Die Einerstelle
+
+
+		; Setze Curser
+		mov		R0,#10
+		mov 	R1,#6
+		bl		lcdGotoXY
+		;Schreibe die Zeit auf das Display
+		LDR		R0,=uhr
+		BL		lcdPrintS			
+
+
+		pop {r4-r8,pc}
+	ENDP
+
+; Zerlegt die Zahl die übergeben wird und gibt die Stellen einzelnd zurück 
+; Funktion zeigt die aktuelle Zeit auf dem Display an
+; Parameter: R0 = Zahl (0-99)
+; Return; R0 = Zehnerstelle, R1 = Einerstelle
+zerlegeZahl PROC
+		push {r4,lr}
+
+		mov r4, r0			; Zahl (temporär speichern)
+
+if_zerlege
+		cmp r4, #10			; Ist die Zahl kleiner als 10?
+		blo	then_zerlege 	; Kleiner als
+		bhi else_zerlege	; Größer als
+then_zerlege
+		mov r1, r4			; (Einerstelle) Wenn kleiner als 10, dann ist die Einerstelle die Zahl selbst
+		mov r0, #0			; (Zehnerstelle) Wenn kleiner als 10, dann ist die Zehnerstelle 0
+		b end_zerlege
+else_zerlege
+		sub r1, r4, #10		; Berechne Einerstelle (z.B. 12 -10 = 2)
+		mov r3, #10
+		udiv r0, r4, r3	; Berechne Zehnerstelle (z.B. 23 / 10 = 2; Sollte es Rest geben wurd er weggeworfen)
+end_zerlege
+
+		pop {r4,pc}
+	ENDP
+
+
 
 ; Schaltet LEDs an oder aus
 ; Eingabe Parameter: r0 = LED (0-7), r1 = 1 LED an, r1 = 0 LED aus
 setLED		 PROC
 	push {r2,r3,r4,lr}
-	ldr		r2,=GPIO_D_PIN
-	ldrh	r2,[R2]
 
 	mov r3, #1
 	mov r4, r3, lsl r0	; für LED Maske erstellen
 
+if_led
 	cmp		r1,#0	; Soll LED an oder aus sein
 	beq		then_clear_led
-	bne		then_set_led
+	bne		else_set_led
 
 then_clear_led
 		ldr r3,=GPIO_D_CLR
 		str r4, [r3]
 		b end_Led
-then_set_led
+else_set_led
 		ldr r3,=GPIO_D_SET
 		str r4, [r3]
 end_Led	
