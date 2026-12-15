@@ -29,12 +29,13 @@ z.B Input: 23 -> Return r0=2 r1=3
 public static int[] zerlege(int zahl) {
     int r0, r1;
 
-    if (zahl < 10) {
+    if (zahl >= 10) {
+        r0 = zahl / 10;    // Zehnerstelle (Ganzzahl-Division)
+        r1 = zahl - (r0*10);    // Einerstelle (Durch die Div im vorherigen schritt erhalten wir die Zehnerstelle, wenn wir diese wieder mal 10 rechnen bekommen wir einen Runden Zehner also 22->20 nun nehmen wir die eigendliche Zahl 22 und subtrahieren unseren runden Zehner um an die Einerstelle zu kommen 22-20=2)
+        
+    } else {
         r1 = zahl;   // Einerstelle = die Zahl selbst
         r0 = 0;      // Zehnerstelle = 0
-    } else {
-        r1 = zahl - 10;    // Einerstelle
-        r0 = zahl / 10;    // Zehnerstelle (Ganzzahl-Division)
     }
 
     return new int[]{r0, r1}; // [Zehnerstelle, Einerstelle]

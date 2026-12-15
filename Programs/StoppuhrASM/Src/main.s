@@ -117,9 +117,9 @@ loop
 	;	bl		setLED
 
 
-	mov	r0, #10				; Minuten
-	mov	r1, #12				; Sekunden
-	mov	r2, #34				; Millisekunden
+	mov	r0, #9				; Minuten
+	mov	r1, #5				; Sekunden
+	mov	r2, #77				; Millisekunden
 	bl	zeitAnzeige
 
 	b	loop
@@ -206,15 +206,15 @@ zerlegeZahl PROC
 if_zerlege
 		cmp r4, #10			; Ist die Zahl kleiner als 10?
 		blo	then_zerlege 	; Kleiner als
-		bhi else_zerlege	; Größer als
+		bhs else_zerlege	; Größer oder gleich als
 then_zerlege
 		mov r1, r4			; (Einerstelle) Wenn kleiner als 10, dann ist die Einerstelle die Zahl selbst
 		mov r0, #0			; (Zehnerstelle) Wenn kleiner als 10, dann ist die Zehnerstelle 0
 		b end_zerlege
 else_zerlege
-		sub r1, r4, #10		; Berechne Einerstelle (z.B. 12 -10 = 2)
 		mov r3, #10
-		udiv r0, r4, r3	; Berechne Zehnerstelle (z.B. 23 / 10 = 2; Sollte es Rest geben wurd er weggeworfen)
+		udiv r0, r4, r3		; Berechne Zehnerstelle (z.B. 23 / 10 = 2; Sollte es Rest geben wurd er weggeworfen)
+		mls r1, r0, r3, r4		; Berechne Einerstelle (z.B.r1 = (2 * 10)-23 = 3)
 end_zerlege
 
 		pop {r4,pc}
